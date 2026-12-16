@@ -11,8 +11,8 @@
     #hexagram-sphere .sphere-neighbor { display:flex; align-items:center; justify-content:flex-start; gap:.45rem; white-space:normal; text-align:left; }
     #hexagram-sphere .sphere-mark { flex:none; width:.65em; height:.65em; border-radius:50%; background:var(--line-color); }
     #hexagram-sphere .sphere-verses { position:absolute; inset:0; pointer-events:none; }
-    #hexagram-sphere .sphere-verse { position:absolute; top:0; left:0; width:max-content; max-width:min(16rem, 82%); padding:.42rem .55rem; background:var(--popover, var(--background)); color:var(--popover-foreground, var(--foreground)); overflow-wrap:anywhere; }
-    #hexagram-sphere .sphere-verse p { margin:0; }
+    #hexagram-sphere .sphere-verse { position:absolute; top:0; left:0; box-sizing:border-box; width:min(21rem, calc(100% - 16px)); max-width:none; padding:.42rem .55rem; background:var(--popover, var(--background)); color:var(--popover-foreground, var(--foreground)); }
+    #hexagram-sphere .sphere-verse p { margin:0; white-space:normal; word-break:normal; overflow-wrap:break-word; }
     #hexagram-sphere .sphere-search { display:grid; gap:.35rem; }
     #hexagram-sphere .sphere-search-row { display:flex; gap:.4rem; align-items:center; }
     #hexagram-sphere .sphere-search-row input { min-width:0; flex:1; }
@@ -79,6 +79,7 @@
     const count = root.querySelector('[data-count]');
     const neighbors = root.querySelector('.sphere-neighbors');
     const verseLayer = root.querySelector('.sphere-verses');
+    const viewControls = root.querySelector('.sphere-move');
     const verseButton = root.querySelector('[data-verses]');
     const verseReader = root.querySelector('[data-verse-reader]');
     const zoomDisplay = root.querySelector('[data-zoom="reset"]');
@@ -489,6 +490,7 @@
           const node = byId.get(id);
           const card = document.createElement('div');
           card.className = 'card sphere-verse text-small';
+          card.lang = 'zh-Hant';
           card.dataset.id = id;
           const heading = document.createElement('p');
           heading.textContent = node.label;
@@ -505,7 +507,10 @@
         if (!hovered) verseReader.textContent = cards.map(card =>
           [...card.children].map(line => line.textContent).join('。')).join('。');
       }
-      const bounds = [];
+      const bounds = [{
+        x:viewControls.offsetLeft, y:viewControls.offsetTop,
+        w:viewControls.offsetWidth, h:viewControls.offsetHeight,
+      }];
       for (const card of verseLayer.children) {
         const anchor = projectedNodes.find(point => point.node.id === Number(card.dataset.id));
         const w = card.offsetWidth;
@@ -517,6 +522,10 @@
           [anchor.x - w - gap, anchor.y - h / 2],
           [anchor.x - w / 2, anchor.y - h - gap],
           [anchor.x - w / 2, anchor.y + gap],
+          ...bounds.flatMap(rect => [
+            [anchor.x - w / 2, rect.y - h - 6],
+            [anchor.x - w / 2, rect.y + rect.h + 6],
+          ]),
         ].map(([x, y]) => ({ x:clamp(x, width - w), y:clamp(y, height - h), w, h }));
         const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
           Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
@@ -858,4 +867,5 @@
   })();
   </script>
 </section>
+
 </main></body></html>
