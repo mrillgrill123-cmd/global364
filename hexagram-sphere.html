@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>周易六十四卦・一爻変化</title><style>:root{color-scheme:light dark;--background:#faf9f5;--foreground:#262824;--font-size-base:14px;font:400 16px system-ui} @media(prefers-color-scheme:dark){:root{--background:#18201e;--foreground:#ecefe8}} *{box-sizing:border-box}body{background:var(--background);margin:0;padding:1rem}main{max-width:960px;margin:auto}h2,p{margin:0}h2{font-family:Georgia,"Yu Mincho",serif;font-weight:500}.btn,.form-select{color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:.45rem;padding:.45rem .65rem;font:inherit}.form-select{background:var(--background)}.btn:hover{background:color-mix(in srgb,currentColor 8%,transparent)}.text-small{font-size:.82em}.text-muted{opacity:.75}@media(pointer:coarse){.btn,.form-select{min-height:44px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style></head><body><main><section id="hexagram-sphere">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>周易六十四卦・一爻変化</title><style>:root{color-scheme:light dark;--background:#faf9f5;--foreground:#262824;--font-size-base:14px;font:400 16px system-ui} @media(prefers-color-scheme:dark){:root{--background:#18201e;--foreground:#ecefe8}} *{box-sizing:border-box}body{background:var(--background);margin:0;padding:1rem}main{max-width:960px;margin:auto}h2,p{margin:0}h2{font-family:Georgia,"Yu Mincho",serif;font-weight:500}.btn,.form-select{color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:.45rem;padding:.45rem .65rem;font:inherit}.form-select{background:var(--background)}.btn:hover{background:color-mix(in srgb,currentColor 8%,transparent)}.text-small{font-size:.82em}.text-muted{opacity:.75}@media(pointer:coarse){.btn,.form-select{min-height:44px}}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.form-control{color:inherit;background:var(--background);border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:.45rem;padding:.45rem .65rem;font:inherit}</style></head><body><main><section id="hexagram-sphere">
   <style>
     #hexagram-sphere { display:grid; gap:calc(var(--font-size-base, 14px) * .65); color:var(--foreground); }
     #hexagram-sphere .sphere-tools { display:flex; gap:.55rem 1rem; flex-wrap:wrap; align-items:center; }
@@ -13,11 +13,31 @@
     #hexagram-sphere .sphere-verses { position:absolute; inset:0; pointer-events:none; }
     #hexagram-sphere .sphere-verse { position:absolute; top:0; left:0; width:max-content; max-width:min(16rem, 82%); padding:.42rem .55rem; background:var(--popover, var(--background)); color:var(--popover-foreground, var(--foreground)); overflow-wrap:anywhere; }
     #hexagram-sphere .sphere-verse p { margin:0; }
+    #hexagram-sphere .sphere-search { display:grid; gap:.35rem; }
+    #hexagram-sphere .sphere-search-row { display:flex; gap:.4rem; align-items:center; }
+    #hexagram-sphere .sphere-search-row input { min-width:0; flex:1; }
+    #hexagram-sphere .sphere-results { list-style:none; padding:0; margin:.35rem 0; }
+    #hexagram-sphere .sphere-results .btn { display:block; width:100%; text-align:start; white-space:normal; }
+    #hexagram-sphere .sphere-results .text-small { display:block; overflow-wrap:anywhere; }
+    #hexagram-sphere .sphere-reading dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:.25rem .8rem; margin:.45rem 0 0; }
+    #hexagram-sphere .sphere-reading dd { margin:0; overflow-wrap:anywhere; }
     @media(max-width:480px) {
       #hexagram-sphere .sphere-neighbors { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     }
   </style>
   <h2>周易六十四卦・一爻変化</h2>
+  <form class="sphere-search" role="search" data-search-form>
+    <div class="sphere-search-row">
+      <input type="search" class="form-control" data-search autocomplete="off" enterkeyhint="search"
+        aria-label="卦・本文を検索" placeholder="卦名・番号・本文を検索">
+      <button type="submit" class="btn btn-ghost">検索</button>
+    </div>
+    <div data-search-panel hidden>
+      <p class="text-small" data-search-count role="status"></p>
+      <ul class="sphere-results" data-results aria-label="検索結果"></ul>
+      <button type="button" class="btn btn-ghost" data-more hidden>さらに表示</button>
+    </div>
+  </form>
   <div class="sphere-tools">
     <label class="form-label">卦 <select class="form-select" data-hexagram></select></label>
     <label class="form-label">変爻 <select class="form-select" data-line>
@@ -30,12 +50,22 @@
   <div class="sphere-view">
     <canvas aria-label="六十四卦の球面配置。交差印は変爻を示します。ドラッグで回転、点を選んで卦を切り替えられます。" role="img"></canvas>
     <div class="sphere-verses" aria-hidden="true"></div>
-    <div class="sphere-move" aria-label="視点の回転" role="group">
+    <div class="sphere-move" aria-label="視点の操作" role="group">
+      <button type="button" class="btn btn-ghost" data-zoom="out" aria-label="縮小">−</button>
+      <button type="button" class="btn btn-ghost tabular-nums" data-zoom="reset" aria-label="倍率を標準に戻す">100%</button>
+      <button type="button" class="btn btn-ghost" data-zoom="in" aria-label="拡大">＋</button>
       <button type="button" class="btn btn-ghost" data-turn="-1" aria-label="左に回転">←</button>
       <button type="button" class="btn btn-ghost" data-turn="1" aria-label="右に回転">→</button>
     </div>
   </div>
   <p aria-live="polite" data-detail></p>
+  <details class="sphere-reading" data-reading open>
+    <summary data-reading-name></summary>
+    <dl>
+      <dt>卦辞</dt><dd lang="zh-Hant" data-judgment></dd>
+      <dt>大象</dt><dd lang="zh-Hant" data-image></dd>
+    </dl>
+  </details>
   <div class="sphere-neighbors" aria-label="選択した卦から一爻で移れる卦" role="group"></div>
   <div class="sr-only" data-verse-reader aria-live="polite"></div>
   <script>
@@ -51,6 +81,17 @@
     const verseLayer = root.querySelector('.sphere-verses');
     const verseButton = root.querySelector('[data-verses]');
     const verseReader = root.querySelector('[data-verse-reader]');
+    const zoomDisplay = root.querySelector('[data-zoom="reset"]');
+    const searchForm = root.querySelector('[data-search-form]');
+    const search = root.querySelector('[data-search]');
+    const searchPanel = root.querySelector('[data-search-panel]');
+    const searchCount = root.querySelector('[data-search-count]');
+    const searchResults = root.querySelector('[data-results]');
+    const moreResults = root.querySelector('[data-more]');
+    const reading = root.querySelector('[data-reading]');
+    const readingName = root.querySelector('[data-reading-name]');
+    const judgmentText = root.querySelector('[data-judgment]');
+    const imageText = root.querySelector('[data-image]');
 
     // King Wen order. The first trigram is upper, the second is lower.
     const entries = [
@@ -130,6 +171,74 @@
       ["曳其輪，濡其尾，无咎。","婦喪其茀，勿逐，七日得。","高宗伐鬼方，三年克之，小人勿用。","繻有衣袽，終日戒。","東鄰殺牛，不如西鄰之禴祭，實受其福。","濡其首，厲。"],
       ["濡其尾，吝。","曳其輪，貞吉。","未濟，征凶，利涉大川。","貞吉，悔亡，震用伐鬼方，三年有賞于大國。","貞吉，无悔，君子之光，有孚，吉。","有孚于飲酒，无咎，濡其首，有孚失是。"]
     ];
+    // Hexagram judgments and the first Image commentary, in King Wen order.
+    const readings = [
+      ["乾，元亨，利貞。","天行健，君子以自強不息。"],
+      ["坤，元亨，利牝馬之貞。君子有攸往，先迷后得主。利西南，得朋，東北，喪朋。安貞，吉。","地勢坤，君子以厚德載物。"],
+      ["屯，元亨，利貞，勿用有攸往，利建侯。","云雷，屯。君子以經綸。"],
+      ["蒙，亨。匪我求童蒙，童蒙求我。初噬告，再三瀆，瀆則不告。利貞。","山下出泉，蒙。君子以果行育德。"],
+      ["需，有孚，光亨，貞吉。利涉大川。","云上於天，需。君子以飲食宴樂。"],
+      ["訟，有孚，窒惕，中吉，終凶。利見大人，不利涉大川。","天與水違行，訟。君子以作事謀始。"],
+      ["師，貞丈人吉，無咎。","地中有水，師。君子以容民畜眾。"],
+      ["比，吉。原筮元永貞，無咎。不寧方來，后夫凶。","地上有水，比。先王以建萬國，親諸侯。"],
+      ["小畜，亨。密云不雨，自我西郊。","風行天上，小畜。君子以懿文德。"],
+      ["履，履虎尾，不咥人，亨。","上天下澤，履。君子以辨上下、定民志。"],
+      ["泰，小往大來，吉亨。","天地交，泰，后以財（裁）成天地之道，輔相天地之宜，以左右民。"],
+      ["否，否之匪人，不利君子貞，大往小來。","天地不交，否。君子以儉德辟難，不可榮以祿。"],
+      ["同人，同人于野，亨，利涉大川，利君子貞。","天與火，同人。君子以類族辨物。"],
+      ["大有，元亨。","火在天上，大有。君子以竭惡揚善，順天休命。"],
+      ["謙，亨，君子有終。","地中有山，謙。君子以裒多益寡，稱物平施。"],
+      ["豫，利建侯行師。","雷出地奮，豫。先王以作樂崇德，殷荐之上帝，以配祖考。"],
+      ["隨，元亨，利貞，無咎。","澤中有雷，隨。君子以向晦入宴息。"],
+      ["蠱，元亨，利涉大川。先甲三日，后甲三日。","山下有風，蠱。君子以振民育德。"],
+      ["臨，元亨，利貞。至于八月有凶。","澤上有地，臨。君子以教思無窮、容保民無疆。"],
+      ["觀，盥而不荐，有孚顒若。","風行地上，觀。先王以省方，觀民設教。"],
+      ["噬嗑，亨。利用獄。","雷電噬嗑。先王以明罰敕法。"],
+      ["賁，亨。小利有所往。","山下有火，賁。君子以明庶政，無敢折獄。"],
+      ["剝，不利有攸往。","山附地上，剝。上以厚下安宅。"],
+      ["復，亨。出入無疾，朋來無咎。反復其道，七日來復，利有攸往。","雷在地中，復。先王以至日閉關，商旅不行，后不省方。"],
+      ["無妄，元亨，利貞。其匪正有眚，不利有攸往。","天下雷行，物與無妄。先王以茂對時，育萬物。"],
+      ["大畜，利貞。不家食吉，利涉大川。","天在山中，大畜。君子以多識前言往行，以畜其德。"],
+      ["頤，貞吉。觀頤，自求口實。","山下有雷，頤。君子以慎言語，節飲食。"],
+      ["大過，棟橈，利有攸往，亨。","澤滅木，大過。君子以獨立不懼，遯世無悶。"],
+      ["坎，習坎，有孚，維心亨，行有尚。","水洊至，習坎。君子以常德行，習教事。"],
+      ["離，利貞，亨。畜牝牛吉。","明兩作，離。大人以繼明照于四方。"],
+      ["咸，亨，利貞。取女吉。","山上有澤，咸。君子以虛受人。"],
+      ["恆，亨，無咎，利貞，利有攸往。","雷風，恆。君子以立不易方。"],
+      ["遯，亨，小利貞。","天下有山，遯。君子以遠小人，不惡而嚴。"],
+      ["大壯，利貞。","雷在天上，大壯。君子以非禮勿履。"],
+      ["晉，康侯用錫馬蕃庶，晝日三接。","明出地上，晉。君子以自昭明德。"],
+      ["明夷，利艱貞。","明入地中，明夷。君子以蒞眾，用晦而明。"],
+      ["家人，利女貞。","風自火出，家人。君子以言有物，而行有恆。"],
+      ["睽，小事吉。","上火下澤，睽。君子以同而異。"],
+      ["蹇，利西南，不利東北。利見大人。貞吉。","山上有水，蹇。君子以反身修德。"],
+      ["解，利西南。無所往，其來復吉。有攸往，夙吉。","雷雨作，解。君子以赦過宥罪。"],
+      ["損，有孚，元吉，無咎，可貞，利有攸往。曷之用二簋，可用享。","山下有澤，損。君子以懲忿窒欲。"],
+      ["益，利有攸往，利涉大川。","風雷，益。君子以見善則遷，有過則改。"],
+      ["夬，揚于王庭，孚號，有厲，告自邑，不利即戎，利有攸往。","澤上于天，夬。君子以施祿及下，居德則忌。"],
+      ["姤，女壯，勿用取女。","天下有風，姤。后以施命誥四方。"],
+      ["萃，亨。王假有廟，利見大人，亨，利貞。用大牲吉，利有攸往。","澤上於地，萃。君子以除戎器，戒不虞。"],
+      ["升，元亨，用見大人，勿恤。南征吉。","地中生木，升。君子以順德，積小以高大。"],
+      ["困，亨，貞大人吉，無咎。有言不信。","澤無水，困。君子以致命遂志。"],
+      ["井，改邑不改井，無喪無得。往來井井，汔至亦未繘井，羸其瓶，凶。","木上有水，井。君子以勞民勸相。"],
+      ["革，己日乃孚，元亨利貞，悔亡。","澤中有火，革。君子以治歷明時。"],
+      ["鼎，元吉，亨。","木上有火，鼎。君子以正位凝命。"],
+      ["震，亨。震來虩虩，笑言啞啞。震驚百里，不喪匕鬯。","洊雷，震。君子以恐懼修身。"],
+      ["艮，艮其背，不獲其身，行其庭，不見其人，無咎。","兼山，艮。君子以思不出其位。"],
+      ["漸，女歸吉，利貞。","山上有木，漸。君子以居賢德善俗。"],
+      ["歸妹，征凶，無攸利。","澤上有雷，歸妹。君子以永終知敝。"],
+      ["丰，亨，王假之，勿憂，宜日中。","雷電皆至，丰。君子以折獄致刑。"],
+      ["旅，小亨，旅貞吉。","山上有火，旅。君子以明慎用刑而不留獄。"],
+      ["巽，小亨，利有攸往，利見大人。","隨風，巽。君子以申命行事。"],
+      ["兌，亨，利貞。","麗澤，兌。君子以朋友講習。"],
+      ["渙，亨。王假有廟，利涉大川，利貞。","風行水上，渙。先王以享于帝立廟。"],
+      ["節，亨。苦節，不可貞。","澤上有水，節。君子以制數度、議德行。"],
+      ["中孚，豚魚吉，利涉大川，利貞。","澤上有風，中孚。君子以議獄緩死。"],
+      ["小過，亨，利貞，可小事，不可大事。飛鳥遺之音，不宜上宜下，大吉。","山上有雷，小過。君子以行過乎恭，喪過乎哀，用過乎儉。"],
+      ["既濟，亨，小利貞，初吉終亂。","水在火上，既濟。君子以思患而預防之。"],
+      ["未濟，亨，小狐汔濟，濡其尾，無攸利。","火在水上，未濟。君子以慎辨物居方。"]
+    ];
+    const searchVariants = {"並":"并","亂":"乱","來":"来","係":"系","傾":"倾","僕":"仆","儀":"仪","億":"亿","儉":"俭","兌":"兑","內":"内","兩":"两","則":"则","剝":"剥","動":"动","勝":"胜","勞":"劳","勢":"势","勸":"劝","厲":"厉","叢":"丛","問":"问","啞":"哑","喪":"丧","嚴":"严","國":"国","園":"园","執":"执","堅":"坚","塗":"涂","壯":"壮","奮":"奋","婦":"妇","宮":"宫","實":"实","寧":"宁","寵":"宠","對":"对","屨":"屦","帥":"帅","師":"师","帶":"带","幹":"干","幾":"几","廟":"庙","廬":"庐","張":"张","強":"强","彙":"汇","從":"从","復":"复","恆":"恒","悶":"闷","惡":"恶","惻":"恻","慍":"愠","慶":"庆","憂":"忧","懲":"惩","懷":"怀","懼":"惧","戔":"戋","戰":"战","戶":"户","揚":"扬","損":"损","擊":"击","據":"据","攣":"挛","敗":"败","敵":"敌","數":"数","時":"时","晉":"晋","晝":"昼","東":"东","棄":"弃","棟":"栋","楊":"杨","榮":"荣","樂":"乐","標":"标","橈":"桡","歲":"岁","歷":"历","歸":"归","殺":"杀","決":"决","淵":"渊","渙":"涣","準":"准","滅":"灭","漣":"涟","漸":"渐","潛":"潜","澤":"泽","濟":"济","瀆":"渎","災":"灾","為":"为","無":"无","爾":"尔","牽":"牵","獄":"狱","獨":"独","獲":"获","瑣":"琐","畬":"畲","異":"异","疇":"畴","發":"发","眾":"众","碩":"硕","祐":"佑","祿":"禄","禦":"御","禮":"礼","稱":"称","積":"积","窮":"穷","節":"节","約":"约","納":"纳","紛":"纷","紱":"绂","終":"终","結":"结","經":"经","維":"维","綸":"纶","緩":"缓","縮":"缩","繫":"系","繼":"继","罰":"罚","罷":"罢","習":"习","聞":"闻","膚":"肤","臘":"腊","臨":"临","與":"与","興":"兴","舊":"旧","艱":"艰","茲":"兹","莧":"苋","華":"华","萬":"万","蒞":"莅","藥":"药","蘇":"苏","處":"处","虛":"虚","號":"号","虧":"亏","蠱":"蛊","衛":"卫","見":"见","視":"视","親":"亲","覿":"觌","觀":"观","觸":"触","訟":"讼","設":"设","語":"语","誡":"诫","誥":"诰","說":"说","諸":"诸","謀":"谋","謂":"谓","謙":"谦","講":"讲","識":"识","議":"议","譽":"誉","變":"变","豐":"丰","貝":"贝","貞":"贞","負":"负","財":"财","貫":"贯","貳":"贰","賁":"贲","資":"资","賓":"宾","賞":"赏","賢":"贤","躋":"跻","躍":"跃","車":"车","載":"载","輔":"辅","輪":"轮","輻":"辐","輿":"舆","連":"连","進":"进","過":"过","違":"违","遠":"远","遲":"迟","遷":"迁","選":"选","遺":"遗","鄰":"邻","醜":"丑","鉉":"铉","錫":"锡","錯":"错","長":"长","門":"门","閉":"闭","開":"开","閑":"闲","闃":"阒","關":"关","陰":"阴","陸":"陆","階":"阶","隕":"陨","隨":"随","險":"险","雖":"虽","離":"离","難":"难","雲":"云","電":"电","靈":"灵","鞏":"巩","頂":"顶","項":"项","順":"顺","須":"须","預":"预","頤":"颐","頰":"颊","頻":"频","顛":"颠","類":"类","顯":"显","風":"风","飛":"飞","飲":"饮","饋":"馈","馬":"马","馮":"冯","驅":"驱","驚":"惊","魚":"鱼","鮒":"鲋","鳥":"鸟","鳴":"鸣","鴻":"鸿","鶴":"鹤","麗":"丽","黃":"黄","龍":"龙","龜":"龟","遯":"遁"};
     const elements = ['地','雷','水','澤','山','火','風','天'];
     const lineNames = ['初','二','三','四','五','上'];
     const gray = [0, 1, 3, 2, 6, 7, 5, 4];
@@ -142,12 +251,31 @@
       const lower = Number(entry.at(-1));
       const name = entry.slice(0, -2);
       const label = upper === lower ? name : elements[upper] + elements[lower] + name;
+      const fullName = upper === lower ? name + '為' + elements[upper] : label;
       const angle = gray.indexOf(lower) * Math.PI / 4;
       const height = .88 - gray.indexOf(upper) * (1.76 / 7);
-      return { id:(upper << 3) | lower, number:index + 1, name, label, angle,
+      return { id:(upper << 3) | lower, number:index + 1, name, label, fullName, angle,
         point:pointOnSphere(angle, height) };
     });
     const byId = new Map(nodes.map(node => [node.id, node]));
+    function searchable(value) {
+      return Array.from(value.normalize('NFKC').toLowerCase(), char => searchVariants[char] ?? char)
+        .join('').replace(/[\p{P}\p{Z}\p{S}\s]/gu, '');
+    }
+
+    const searchIndex = nodes.map(node => {
+      const [judgment, image] = readings[node.number - 1];
+      const fields = [
+        {label:'卦辞', text:judgment, line:-1},
+        {label:'大象', text:image, line:-1},
+        ...lineTexts[node.number - 1].map((text, line) => ({label:lineLabel(node.id, line), text, line})),
+      ];
+      return {
+        node,
+        names:[node.name, node.fullName, String(node.number), '第' + node.number + '卦'].map(searchable),
+        fields:fields.map(field => ({...field, key:searchable(field.label + field.text)})),
+      };
+    });
     const edges = [];
     for (const node of nodes) {
       hexagram.add(new Option(node.number + '　' + node.label, node.id));
@@ -188,6 +316,16 @@
     let pinned = false;
     let shownKey = '';
     let drag = null;
+    let pinch = null;
+    const pointers = new Map();
+    const minZoom = .6;
+    const maxZoom = 3;
+    let zoom = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+    const pageSize = 6;
+    let searchLimit = pageSize;
+    let matches = [];
 
     function lineLabel(id, line) {
       const polarity = id & (1 << line) ? '九' : '六';
@@ -206,6 +344,31 @@
     function center(node) {
       turned = -node.angle;
       tilted = Math.asin(node.point[1]) * .8;
+      offsetX = offsetY = 0;
+    }
+
+    function limitZoom(value) {
+      return Math.max(minZoom, Math.min(maxZoom, value));
+    }
+
+    function zoomTo(value, fromX, fromY, toX = fromX, toY = fromY) {
+      const next = limitZoom(value);
+      const ratio = next / zoom;
+      const limit = Math.min(canvas.clientWidth, canvas.clientHeight) * .43 * Math.max(0, next - 1);
+      offsetX = Math.max(-limit, Math.min(limit, toX + (offsetX - fromX) * ratio));
+      offsetY = Math.max(-limit, Math.min(limit, toY + (offsetY - fromY) * ratio));
+      zoom = next;
+      draw();
+    }
+
+    function pinchGeometry() {
+      const [a, b] = pointers.values();
+      const rect = canvas.getBoundingClientRect();
+      return {
+        distance:Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        x:(a.x + b.x - rect.width) / 2 - rect.left,
+        y:(a.y + b.y - rect.height) / 2 - rect.top,
+      };
     }
 
     function update() {
@@ -216,6 +379,11 @@
         ? node.label + ' ' + lineLabel(id, focusedLine) + ' → ' + target.label
         : byId.get(selected).label + 'からの一爻変化';
       count.textContent = '64 卦 · ' + (filter.value === '-1' ? '192' : '32') + ' 本';
+      const current = byId.get(selected);
+      const [judgment, image] = readings[current.number - 1];
+      readingName.textContent = current.number + '　' + current.fullName + 'の卦辞・大象';
+      judgmentText.textContent = judgment;
+      imageText.textContent = image;
       neighbors.replaceChildren(...lineNames.map((_, line) => {
         const destination = byId.get(selected ^ (1 << line));
         const button = document.createElement('button');
@@ -231,6 +399,83 @@
       }));
       draw();
     }
+
+    function renderSearch() {
+      const query = searchable(search.value);
+      const names = [];
+      const passages = [];
+      if (query) {
+        for (const {node, names:aliases, fields} of searchIndex) {
+          const exact = aliases.includes(query);
+          if (exact || (!/^\d+$/.test(query) && aliases.slice(0, 2).some(alias => alias.includes(query)))) {
+            names.push({node, label:'卦名', text:'', line:-1, exact});
+          }
+          for (const field of fields) {
+            if (field.key.includes(query)) passages.push({node, ...field});
+          }
+        }
+      }
+      matches = [...names.sort((a, b) => Number(b.exact) - Number(a.exact)), ...passages];
+      searchPanel.hidden = !query;
+      searchCount.textContent = matches.length ? matches.length + ' 件' : '一致する項目がありません';
+      moreResults.hidden = matches.length <= searchLimit;
+      searchResults.replaceChildren(...matches.slice(0, searchLimit).map((match, index) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-ghost';
+        button.dataset.match = index;
+        button.append(match.node.number + '　' + match.node.fullName + '　' + match.label);
+        if (match.text) {
+          const text = document.createElement('span');
+          text.className = 'text-small';
+          text.lang = 'zh-Hant';
+          text.textContent = match.text;
+          button.append(text);
+        }
+        item.append(button);
+        return item;
+      }));
+    }
+
+    function openMatch(match) {
+      if (!match) return;
+      center(match.node);
+      if (match.line >= 0 && filter.value !== '-1') filter.value = String(match.line);
+      setSelection(match.node.id, match.line);
+      if (match.line >= 0) pinVerses(true);
+      reading.open = true;
+      searchPanel.hidden = true;
+      hexagram.focus({preventScroll:true});
+      save();
+    }
+
+    search.addEventListener('input', () => {
+      searchLimit = pageSize;
+      renderSearch();
+    });
+    search.addEventListener('focus', renderSearch);
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      renderSearch();
+      openMatch(matches[0]);
+    });
+    searchForm.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || searchPanel.hidden) return;
+      event.preventDefault();
+      search.focus();
+      searchPanel.hidden = true;
+    });
+    searchResults.addEventListener('click', event => {
+      const result = event.target.closest('[data-match]');
+      if (result) openMatch(matches[Number(result.dataset.match)]);
+    });
+    moreResults.addEventListener('click', () => {
+      const firstNew = searchLimit;
+      searchLimit += pageSize;
+      renderSearch();
+      searchResults.querySelector('[data-match="' + firstNew + '"]')?.focus();
+    });
 
     function updateVerseCards(width, height, trace, foreground) {
       const active = hovered || (pinned && {
@@ -315,9 +560,10 @@
         color(colorVariables[i], fallback));
       neighbors.querySelectorAll('.sphere-mark').forEach((mark, i) =>
         mark.style.setProperty('--line-color', colors[i]));
-      const radius = Math.min(width * .43, height * .43);
-      const cx = width / 2;
-      const cy = height / 2;
+      zoomDisplay.textContent = Math.round(zoom * 100) + '%';
+      const radius = Math.min(width * .43, height * .43) * zoom;
+      const cx = width / 2 + offsetX;
+      const cy = height / 2 + offsetY;
       const yawCos = Math.cos(turned);
       const yawSin = Math.sin(turned);
       const pitchCos = Math.cos(tilted);
@@ -415,7 +661,8 @@
       ctx.font = '500 ' + Math.max(11, parseFloat(style.fontSize) * .88) + 'px system-ui, sans-serif';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
-      const labels = projectedNodes.filter(point => activeIds.has(point.node.id))
+      const labels = projectedNodes.filter(point => activeIds.has(point.node.id) &&
+        point.x >= 0 && point.x <= width && point.y >= 0 && point.y <= height)
         .sort((a, b) => Number(b.node.id === selected) - Number(a.node.id === selected) || b.depth - a.depth);
       const boxes = [];
       for (const point of labels) {
@@ -471,11 +718,26 @@
     }
 
     canvas.addEventListener('pointerdown', event => {
-      if (drag || event.button !== 0) return;
-      drag = {id:event.pointerId, x:event.clientX, y:event.clientY, turned, tilted, moved:false};
+      if (event.button !== 0 || pointers.size >= 2 || (pointers.size && event.pointerType !== 'touch')) return;
+      pointers.set(event.pointerId, {x:event.clientX, y:event.clientY});
       canvas.setPointerCapture(event.pointerId);
+      if (pointers.size === 2) {
+        pinch = pinchGeometry();
+        drag = null;
+        return;
+      }
+      drag = {id:event.pointerId, x:event.clientX, y:event.clientY, turned, tilted, moved:false};
     });
     canvas.addEventListener('pointermove', event => {
+      if (pointers.has(event.pointerId)) {
+        pointers.set(event.pointerId, {x:event.clientX, y:event.clientY});
+        if (pinch && pointers.size === 2) {
+          const next = pinchGeometry();
+          zoomTo(zoom * next.distance / pinch.distance, pinch.x, pinch.y, next.x, next.y);
+          pinch = next;
+          return;
+        }
+      }
       if (!drag && event.pointerType !== 'touch') {
         const next = hitTest(event);
         if (next?.id !== hovered?.id || next?.line !== hovered?.line) {
@@ -494,6 +756,11 @@
       draw();
     });
     canvas.addEventListener('pointerup', event => {
+      pointers.delete(event.pointerId);
+      if (pinch) {
+        pinch = null;
+        return;
+      }
       if (drag?.id !== event.pointerId) return;
       const moved = drag.moved;
       drag = null;
@@ -512,7 +779,27 @@
       draw();
     });
     verseButton.addEventListener('click', () => pinVerses(!pinned));
-    canvas.addEventListener('lostpointercapture', () => { drag = null; });
+    function cancelPointer(event) {
+      if (!pointers.delete(event.pointerId)) return;
+      if (drag?.id === event.pointerId) drag = null;
+      pinch = null;
+    }
+    canvas.addEventListener('pointercancel', cancelPointer);
+    canvas.addEventListener('lostpointercapture', cancelPointer);
+    canvas.addEventListener('wheel', event => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
+      const step = Math.max(-180, Math.min(180, event.deltaY * unit));
+      zoomTo(zoom * Math.exp(-step * .003), event.clientX - rect.left - rect.width / 2,
+        event.clientY - rect.top - rect.height / 2);
+      save();
+    }, {passive:false});
+    root.querySelectorAll('[data-zoom]').forEach(button => button.addEventListener('click', () => {
+      const action = button.dataset.zoom;
+      zoomTo(action === 'reset' ? 1 : zoom * (action === 'in' ? 1.25 : .8), 0, 0);
+    }));
     hexagram.addEventListener('change', () => {
       const id = Number(hexagram.value);
       center(byId.get(id));
@@ -542,6 +829,9 @@
       const saved = state.privateContent;
       turned = Number.isFinite(saved.turned) ? saved.turned : turned;
       tilted = Number.isFinite(saved.tilted) ? saved.tilted : tilted;
+      zoom = Number.isFinite(saved.zoom) ? limitZoom(saved.zoom) : 1;
+      offsetX = Number.isFinite(saved.offsetX) ? saved.offsetX : 0;
+      offsetY = Number.isFinite(saved.offsetY) ? saved.offsetY : 0;
       filter.value = ['-1','0','1','2','3','4','5'].includes(saved.filter) ? saved.filter : '-1';
       const line = Number.isInteger(saved.focusedLine) && saved.focusedLine >= 0 && saved.focusedLine < 6
         ? saved.focusedLine : -1;
@@ -551,7 +841,7 @@
     function save() {
       window.openai?.setWidgetState?.({
         modelContent:{hexagram:byId.get(selected).label, line:Number(filter.value) + 1},
-        privateContent:{selected, focusedLine, source, turned, tilted, filter:filter.value},
+        privateContent:{selected, focusedLine, source, turned, tilted, zoom, offsetX, offsetY, filter:filter.value},
       })?.catch(() => {});
     }
     for (const eventName of ['change', 'click', 'pointerup']) {
