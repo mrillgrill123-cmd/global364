@@ -1,0 +1,375 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>周易六十四卦・一爻変化</title><style>:root{color-scheme:light dark;--background:#faf9f5;--foreground:#262824;--font-size-base:14px;font:400 16px system-ui} @media(prefers-color-scheme:dark){:root{--background:#18201e;--foreground:#ecefe8}} *{box-sizing:border-box}body{background:var(--background);margin:0;padding:1rem}main{max-width:960px;margin:auto}h2,p{margin:0}h2{font-family:Georgia,"Yu Mincho",serif;font-weight:500}.btn,.form-select{color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:.45rem;padding:.45rem .65rem;font:inherit}.form-select{background:var(--background)}.btn:hover{background:color-mix(in srgb,currentColor 8%,transparent)}.text-small{font-size:.82em}.text-muted{opacity:.75}@media(pointer:coarse){.btn,.form-select{min-height:44px}}</style></head><body><main><section id="hexagram-sphere">
+  <style>
+    #hexagram-sphere { display:grid; gap:calc(var(--font-size-base, 14px) * .65); color:var(--foreground); }
+    #hexagram-sphere .sphere-tools { display:flex; gap:.55rem 1rem; flex-wrap:wrap; align-items:center; }
+    #hexagram-sphere .sphere-tools .form-select { max-width:100%; }
+    #hexagram-sphere .sphere-view { position:relative; }
+    #hexagram-sphere canvas { display:block; width:100%; height:clamp(260px, 73vw, 480px); touch-action:none; cursor:grab; }
+    #hexagram-sphere canvas:active { cursor:grabbing; }
+    #hexagram-sphere .sphere-move { position:absolute; right:0; bottom:0; display:flex; gap:.25rem; }
+    #hexagram-sphere .sphere-neighbors { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:.35rem; }
+    #hexagram-sphere .sphere-neighbor { display:flex; align-items:center; justify-content:flex-start; gap:.45rem; white-space:normal; text-align:left; }
+    #hexagram-sphere .sphere-mark { flex:none; width:.65em; height:.65em; border-radius:50%; background:var(--line-color); }
+    @media(max-width:480px) {
+      #hexagram-sphere .sphere-neighbors { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+  <h2>周易六十四卦・一爻変化</h2>
+  <div class="sphere-tools">
+    <label class="form-label">卦 <select class="form-select" data-hexagram></select></label>
+    <label class="form-label">変爻 <select class="form-select" data-line>
+      <option value="-1">すべて</option><option value="0">初爻</option><option value="1">二爻</option>
+      <option value="2">三爻</option><option value="3">四爻</option><option value="4">五爻</option><option value="5">上爻</option>
+    </select></label>
+    <span class="text-small text-muted tabular-nums" data-count>64 卦 · 192 本</span>
+  </div>
+  <div class="sphere-view">
+    <canvas aria-label="六十四卦の球面配置。交差印は変爻を示します。ドラッグで回転、点を選んで卦を切り替えられます。" role="img"></canvas>
+    <div class="sphere-move" aria-label="視点の回転" role="group">
+      <button type="button" class="btn btn-ghost" data-turn="-1" aria-label="左に回転">←</button>
+      <button type="button" class="btn btn-ghost" data-turn="1" aria-label="右に回転">→</button>
+    </div>
+  </div>
+  <p aria-live="polite" data-detail></p>
+  <div class="sphere-neighbors" aria-label="選択した卦から一爻で移れる卦" role="group"></div>
+  <script>
+  (() => {
+    const root = document.getElementById('hexagram-sphere');
+    const canvas = root.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const hexagram = root.querySelector('[data-hexagram]');
+    const filter = root.querySelector('[data-line]');
+    const detail = root.querySelector('[data-detail]');
+    const count = root.querySelector('[data-count]');
+    const neighbors = root.querySelector('.sphere-neighbors');
+
+    // King Wen order. The first trigram is upper, the second is lower.
+    const entries = [
+      '乾77','坤00','屯21','蒙42','需27','訟72','師02','比20',
+      '小畜67','履73','泰07','否70','同人75','大有57','謙04','豫10',
+      '隨31','蠱46','臨03','觀60','噬嗑51','賁45','剝40','復01',
+      '無妄71','大畜47','頤41','大過36','坎22','離55','咸34','恆16',
+      '遯74','大壯17','晉50','明夷05','家人65','睽53','蹇24','解12',
+      '損43','益61','夬37','姤76','萃30','升06','困32','井26',
+      '革35','鼎56','震11','艮44','漸64','歸妹13','豐15','旅54',
+      '巽66','兌33','渙62','節23','中孚63','小過14','既濟25','未濟52'
+    ];
+    const elements = ['地','雷','水','澤','山','火','風','天'];
+    const lineNames = ['初','二','三','四','五','上'];
+    const gray = [0, 1, 3, 2, 6, 7, 5, 4];
+    const pointOnSphere = (angle, y) => {
+      const radius = Math.sqrt(1 - y * y);
+      return [radius * Math.sin(angle), y, radius * Math.cos(angle)];
+    };
+    const nodes = entries.map((entry, index) => {
+      const upper = Number(entry.at(-2));
+      const lower = Number(entry.at(-1));
+      const name = entry.slice(0, -2);
+      const label = upper === lower ? name : elements[upper] + elements[lower] + name;
+      const angle = gray.indexOf(lower) * Math.PI / 4;
+      const height = .88 - gray.indexOf(upper) * (1.76 / 7);
+      return { id:(upper << 3) | lower, number:index + 1, name, label, angle,
+        point:pointOnSphere(angle, height) };
+    });
+    const byId = new Map(nodes.map(node => [node.id, node]));
+    const edges = [];
+    for (const node of nodes) {
+      hexagram.add(new Option(node.number + '　' + node.label, node.id));
+      for (let line = 0; line < 6; line++) {
+        const target = node.id ^ (1 << line);
+        if (node.id < target) edges.push({ a:node.id, b:target, line });
+      }
+    }
+
+    const mix = (a, b, t) => a.map((value, i) => value * (1 - t) + b[i] * t);
+    const curves = new Map(edges.map(edge => {
+      const a = byId.get(edge.a).point;
+      const b = byId.get(edge.b).point;
+      const middle = mix(a, b, .5);
+      const length = Math.hypot(...middle);
+      const distance = Math.hypot(...a.map((value, i) => value - b[i]));
+      const bend = 1 - distance * .27;
+      const control = middle.map(value => value * bend / length);
+      const at = t => mix(mix(a, control, t), mix(control, b, t), t);
+      return [edge, { samples:Array.from({length:19}, (_, i) => at(i / 18)), cross:at(.5) }];
+    }));
+    const guides = [-.88, -.62, -.36, 0, .36, .62, .88].map(y =>
+      Array.from({length:65}, (_, i) => pointOnSphere(i * Math.PI / 32, y)));
+    const palette = ['#b05d38','#9b6711','#22744f','#257d85','#5467ae','#9a4b82'];
+    const lightPalette = ['#f7a880','#ffc765','#87db9c','#68dfec','#a8b9ff','#eda7dd'];
+    const colorVariables = ['--viz-series-1','--viz-series-2','--viz-series-3',
+      '--viz-series-4','--viz-series-5','--viz-series-6'];
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    let selected = 63;
+    let focusedLine = 1;
+    let source = 63;
+    let turned = -byId.get(selected).angle - .32;
+    let tilted = -.19;
+    let projectedNodes = [];
+    let drag = null;
+
+    function lineLabel(id, line) {
+      const polarity = id & (1 << line) ? '九' : '六';
+      return line === 0 || line === 5 ? lineNames[line] + polarity : polarity + lineNames[line];
+    }
+
+    function setSelection(id, line = -1, previous = id) {
+      selected = id;
+      focusedLine = line;
+      source = previous;
+      hexagram.value = id;
+      update();
+    }
+
+    function center(node) {
+      turned = -node.angle;
+      tilted = Math.asin(node.point[1]) * .8;
+    }
+
+    function update() {
+      const id = focusedLine < 0 ? selected : source;
+      const node = byId.get(id);
+      const target = focusedLine < 0 ? null : byId.get(id ^ (1 << focusedLine));
+      detail.textContent = target
+        ? node.label + ' ' + lineLabel(id, focusedLine) + ' → ' + target.label
+        : byId.get(selected).label + 'からの一爻変化';
+      count.textContent = '64 卦 · ' + (filter.value === '-1' ? '192' : '32') + ' 本';
+      neighbors.replaceChildren(...lineNames.map((_, line) => {
+        const destination = byId.get(selected ^ (1 << line));
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-ghost sphere-neighbor';
+        button.dataset.move = line;
+        button.setAttribute('aria-label', lineLabel(selected, line) + 'で' + destination.label + 'へ');
+        const mark = document.createElement('span');
+        mark.className = 'sphere-mark';
+        mark.setAttribute('aria-hidden', 'true');
+        button.append(mark, lineLabel(selected, line) + '　' + destination.name);
+        return button;
+      }));
+      draw();
+    }
+
+    function draw() {
+      const {width, height} = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const pixelWidth = Math.round(width * dpr);
+      const pixelHeight = Math.round(height * dpr);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      const style = getComputedStyle(root);
+      const color = (token, fallback) => style.getPropertyValue(token).trim() || fallback;
+      const foreground = color('--foreground', media.matches ? '#eeeaf0' : '#1e293b');
+      const background = color('--background', media.matches ? '#181923' : '#faf9f5');
+      const colors = (media.matches ? lightPalette : palette).map((fallback, i) =>
+        color(colorVariables[i], fallback));
+      neighbors.querySelectorAll('.sphere-mark').forEach((mark, i) =>
+        mark.style.setProperty('--line-color', colors[i]));
+      const radius = Math.min(width * .43, height * .43);
+      const cx = width / 2;
+      const cy = height / 2;
+      const yawCos = Math.cos(turned);
+      const yawSin = Math.sin(turned);
+      const pitchCos = Math.cos(tilted);
+      const pitchSin = Math.sin(tilted);
+      function project([x, y, z]) {
+        const xr = x * yawCos + z * yawSin;
+        const zr = z * yawCos - x * yawSin;
+        const yr = y * pitchCos - zr * pitchSin;
+        const depth = y * pitchSin + zr * pitchCos;
+        const perspective = 1 / (1.1 - depth * .12);
+        return { x:cx + xr * radius * perspective, y:cy - yr * radius * perspective, depth };
+      }
+      function trace(points) {
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = foreground;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = .11;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius / Math.sqrt(1.1 ** 2 - .12 ** 2), 0, Math.PI * 2);
+      ctx.stroke();
+      for (const guide of guides) trace(guide.map(project));
+
+      const chosenFilter = Number(filter.value);
+      const edgeTouches = edge => edge.a === selected || edge.b === selected;
+      const isFocused = edge => edge.line === focusedLine && (edge.a === source || edge.b === source);
+      const visible = edges.filter(edge => chosenFilter < 0 || edge.line === chosenFilter)
+        .map(edge => ({edge, depth:project(curves.get(edge).cross).depth,
+          priority:isFocused(edge) ? 2 : Number(edgeTouches(edge))}))
+        .sort((a, b) => a.priority - b.priority || a.depth - b.depth);
+      for (const {edge, depth, priority} of visible) {
+        const curve = curves.get(edge);
+        const points = curve.samples.map(project);
+        const center = project(curve.cross);
+        ctx.strokeStyle = colors[edge.line];
+        ctx.globalAlpha = priority === 2 ? .95 : priority === 1 ? .66 : depth > 0 ? .35 : .18;
+        ctx.lineWidth = priority === 2 ? 2.4 : priority === 1 ? 1.55 : 1;
+        trace(points);
+        ctx.globalAlpha = priority === 2 ? 1 : priority === 1 ? .8 : .42;
+        const size = priority === 2 ? 5 : priority === 1 ? 3.1 : 1.65;
+        trace([{x:center.x-size,y:center.y-size},{x:center.x+size,y:center.y+size}]);
+        trace([{x:center.x-size,y:center.y+size},{x:center.x+size,y:center.y-size}]);
+      }
+
+      projectedNodes = nodes.map(node => ({node, ...project(node.point)}))
+        .sort((a, b) => a.depth - b.depth);
+      const activeIds = new Set([selected, ...lineNames.flatMap((_, line) =>
+        chosenFilter < 0 || chosenFilter === line ? [selected ^ (1 << line)] : [])]);
+      if (focusedLine >= 0) {
+        activeIds.add(source);
+        activeIds.add(source ^ (1 << focusedLine));
+      }
+      for (const point of projectedNodes) {
+        const active = activeIds.has(point.node.id);
+        ctx.globalAlpha = active ? 1 : point.depth > 0 ? .75 : .38;
+        ctx.fillStyle = foreground;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, point.node.id === selected ? 6 : active ? 4.1 : 2.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (focusedLine >= 0 && (chosenFilter < 0 || chosenFilter === focusedLine)) {
+        const edge = visible.find(item => item.priority === 2)?.edge;
+        if (edge) {
+          const cross = project(curves.get(edge).cross);
+          const left = cross.x + 8;
+          const top = cross.y - (5 - focusedLine) * 4;
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = background;
+          ctx.fillRect(left - 2, top - 3, 19, 26);
+          for (let line = 5; line >= 0; line--) {
+            const y = top + (5 - line) * 4;
+            ctx.strokeStyle = line === focusedLine ? colors[line] : foreground;
+            ctx.lineWidth = line === focusedLine ? 1.9 : 1;
+            if (line === focusedLine) {
+              trace([{x:left,y:y-2},{x:left+14,y:y+2}]);
+              trace([{x:left,y:y+2},{x:left+14,y:y-2}]);
+            } else if (source & (1 << line)) {
+              trace([{x:left,y},{x:left+14,y}]);
+            } else {
+              trace([{x:left,y},{x:left+5,y}]);
+              trace([{x:left+9,y},{x:left+14,y}]);
+            }
+          }
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.font = '500 ' + Math.max(11, parseFloat(style.fontSize) * .88) + 'px system-ui, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      const labels = projectedNodes.filter(point => activeIds.has(point.node.id))
+        .sort((a, b) => Number(b.node.id === selected) - Number(a.node.id === selected) || b.depth - a.depth);
+      const boxes = [];
+      for (const point of labels) {
+        const label = point.node.name;
+        const half = ctx.measureText(label).width / 2;
+        const x = Math.max(half + 2, Math.min(width - half - 2, point.x));
+        for (const y of [point.y - 13, point.y + 14]) {
+          if (boxes.some(box => Math.abs(box.y - y) < 14 && Math.abs(box.x - x) < box.half + half + 4)) continue;
+          boxes.push({x, y, half});
+          ctx.strokeStyle = background;
+          ctx.lineWidth = 3.5;
+          ctx.strokeText(label, x, y);
+          ctx.fillStyle = foreground;
+          ctx.fillText(label, x, y);
+          break;
+        }
+      }
+    }
+
+    canvas.addEventListener('pointerdown', event => {
+      if (drag || event.button !== 0) return;
+      drag = {id:event.pointerId, x:event.clientX, y:event.clientY, turned, tilted, moved:false};
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (Math.hypot(dx, dy) < 4 && !drag.moved) return;
+      drag.moved = true;
+      turned = drag.turned + dx * .012;
+      tilted = Math.max(-1.5, Math.min(1.5, drag.tilted + dy * .012));
+      draw();
+    });
+    canvas.addEventListener('pointerup', event => {
+      if (drag?.id !== event.pointerId) return;
+      const moved = drag.moved;
+      drag = null;
+      if (moved) return;
+      const {left, top} = canvas.getBoundingClientRect();
+      const tolerance = event.pointerType === 'touch' ? 22 : 12;
+      const nearest = projectedNodes.map(point => ({point, distance:Math.hypot(
+        point.x - event.clientX + left, point.y - event.clientY + top)}))
+        .filter(item => item.distance < tolerance)
+        .sort((a, b) => (a.distance - a.point.depth * 3) - (b.distance - b.point.depth * 3))[0];
+      if (nearest) setSelection(nearest.point.node.id);
+    });
+    canvas.addEventListener('lostpointercapture', () => { drag = null; });
+    hexagram.addEventListener('change', () => {
+      const id = Number(hexagram.value);
+      center(byId.get(id));
+      setSelection(id);
+    });
+    filter.addEventListener('change', () => {
+      const line = Number(filter.value);
+      setSelection(selected, line);
+    });
+    neighbors.addEventListener('click', event => {
+      const button = event.target.closest('[data-move]');
+      if (!button) return;
+      const line = Number(button.dataset.move);
+      if (filter.value !== '-1') filter.value = line;
+      const hadFocus = document.activeElement === button;
+      setSelection(selected ^ (1 << line), line, selected);
+      if (hadFocus) neighbors.querySelector('[data-move="' + line + '"]').focus();
+    });
+    root.querySelectorAll('[data-turn]').forEach(button => button.addEventListener('click', () => {
+      turned += Number(button.dataset.turn) * .32;
+      draw();
+    }));
+
+    function restore(state) {
+      const id = state?.privateContent?.selected;
+      if (!byId.has(id)) return;
+      const saved = state.privateContent;
+      turned = Number.isFinite(saved.turned) ? saved.turned : turned;
+      tilted = Number.isFinite(saved.tilted) ? saved.tilted : tilted;
+      filter.value = ['-1','0','1','2','3','4','5'].includes(saved.filter) ? saved.filter : '-1';
+      const line = Number.isInteger(saved.focusedLine) && saved.focusedLine >= 0 && saved.focusedLine < 6
+        ? saved.focusedLine : -1;
+      const previous = byId.has(saved.source) ? saved.source : id;
+      setSelection(id, line, previous);
+    }
+    function save() {
+      window.openai?.setWidgetState?.({
+        modelContent:{hexagram:byId.get(selected).label, line:Number(filter.value) + 1},
+        privateContent:{selected, focusedLine, source, turned, tilted, filter:filter.value},
+      })?.catch(() => {});
+    }
+    for (const eventName of ['change', 'click', 'pointerup']) {
+      root.addEventListener(eventName, event => {
+        if (eventName === 'pointerup' ? event.target === canvas : event.target.closest('button, select')) save();
+      });
+    }
+    window.addEventListener('openai:set_globals', event => restore(event.detail?.globals?.widgetState));
+    new ResizeObserver(draw).observe(canvas);
+    media.addEventListener('change', draw);
+    hexagram.value = selected;
+    restore(window.openai?.widgetState);
+    update();
+  })();
+  </script>
+</section>
+</main></body></html>
